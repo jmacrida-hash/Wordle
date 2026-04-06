@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MiniWordle</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    #game {
+      display: grid;
+      grid-template-rows: repeat(6, 1fr);
+      gap: 8px;
+      margin: 20px 0;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(5, 60px);
+      gap: 8px;
+    }
+
+    .cell {
+      width: 60px;
+      height: 60px;
+      border: 2px solid #ccc;
+      background: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: bold;
+      text-transform: uppercase;
+      border-radius: 8px;
+    }
+
+    .correct {
+      background: #6aaa64;
+      color: white;
+      border-color: #6aaa64;
+    }
+
+    .present {
+      background: #c9b458;
+      color: white;
+      border-color: #c9b458;
+    }
+
+    .absent {
+      background: #787c7e;
+      color: white;
+      border-color: #787c7e;
+    }
+
+    input {
+      padding: 10px;
+      font-size: 18px;
+      text-transform: uppercase;
+      width: 140px;
+      text-align: center;
+      margin-right: 10px;
+    }
+
+    button {
+      padding: 10px 16px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+      margin: 5px;
+    }
+
+    button:hover {
+      background: #45a049;
+    }
+
+    #message {
+      margin-top: 15px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #333;
+      min-height: 24px;
+    }
+
+    .controls {
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>MiniWordle</h1>
+  <p>Adivina la palabra de 5 letras en 6 intentos</p>
+
+  <div id="game"></div>
+
+  <div class="controls">
+    <input type="text" id="guessInput" maxlength="5" placeholder="Escribe aquí">
+    <button onclick="submitGuess()">Probar</button>
+    <button onclick="resetGame()">Reiniciar</button>
+  </div>
+
+  <div id="message"></div>
+
+  <script>
+    // =========================
+    // CONFIGURACIÓN DEL JUEGO
+    // =========================
+    const words = ["ATOMO", "IONES", "MASAS", "LUZES", "CALOR", "ENERO", "SOLAR"];
+    let secretWord = words[Math.floor(Math.random() * words.length)];
+    let currentRow = 0;
+    const maxRows = 6;
+    const wordLength = 5;
+    let gameOver = false;
+
+    const game = document.getElementById("game");
+    const input = document.getElementById("guessInput");
+    const message = document.getElementById("message");
+
+    function createBoard() {
+      game.innerHTML = "";
+      for (let r = 0; r < maxRows; r++) {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.id = `row-${r}`;
+
+        for (let c = 0; c < wordLength; c++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.id = `cell-${r}-${c}`;
+          row.appendChild(cell);
+        }
+
+        game.appendChild(row);
+      }
+    }
+
+    function submitGuess() {
+      if (gameOver) return;
+
+      let guess = input.value.toUpperCase().trim();
+
+      if (guess.length !== wordLength) {
+        message.textContent = "La palabra debe tener 5 letras.";
+        return;
+      }
+
+      if (currentRow >= maxRows) return;
+
+      checkGuess(guess);
+      input.value = "";
+      input.focus();
+    }
+
+    function checkGuess(guess) {
+      const row = document.getElementById(`row-${currentRow}`);
+      const secretArray = secretWord.split("");
+      const guessArray = guess.split("");
+
+      // Primera pasada: marcar correctas
+      const result = Array(wordLength).fill("absent");
+      const used = Array(wordLength).fill(false);
+
+      for (let i = 0; i < wordLength; i++) {
+        if (guessArray[i] === secretArray[i]) {
+          result[i] = "correct";
+          used[i] = true;
+        }
+      }
+
+      // Segunda pasada: marcar presentes
+      for (let i = 0; i < wordLength; i++) {
+        if (result[i] === "correct") continue;
+
+        for (let j = 0; j < wordLength; j++) {
+          if (!used[j] && guessArray[i] === secretArray[j]) {
+            result[i] = "present";
+            used[j] = true;
+            break;
+          }
+        }
+      }
+
+      // Pintar celdas
+      for (let i = 0; i < wordLength; i++) {
+        const cell = document.getElementById(`cell-${currentRow}-${i}`);
+        cell.textContent = guessArray[i];
+        cell.classList.add(result[i]);
+      }
+
+      // Comprobar victoria
+      if (guess === secretWord) {
+        message.textContent = "🎉 ¡Correcto! Has ganado.";
+        gameOver = true;
+        return;
+      }
+
+      currentRow++;
+
+      // Comprobar derrota
+      if (currentRow === maxRows) {
+        message.textContent = `❌ Fin del juego. La palabra era: ${secretWord}`;
+        gameOver = true;
+      } else {
+        message.textContent = "";
+      }
+    }
+
+    function resetGame() {
+      secretWord = words[Math.floor(Math.random() * words.length)];
+      currentRow = 0;
+      gameOver = false;
+      message.textContent = "";
+      input.value = "";
+      createBoard();
+      input.focus();
+    }
+
+    // Permitir Enter
+    input.addEventListener("keydown", function(event) {
+      if (event.key === "Enter") {
+        submitGuess();
+      }
+    });
+
+    createBoard();
+  </script>
+
+</body>
+</html>
